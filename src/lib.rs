@@ -1,3 +1,4 @@
+#![allow(unused)]
 mod agenda {
     use std::error::Error;
 
@@ -19,7 +20,7 @@ mod agenda {
         Ok(())
     }
 
-    fn list(argument: Option<&String>) -> Result<(), Box<dyn Error>>  {
+    fn list(argument: Option<&String>) ->Result<(), Box<dyn Error>>  {
         todo!()
     }
 
