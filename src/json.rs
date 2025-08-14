@@ -1,0 +1,134 @@
+use std::collections::HashMap;
+
+mod json {
+
+    struct Json{
+        object: BTreeMap<String, String>
+    }
+
+    impl From<&str> for Json{
+        fn from(value: &str) -> Self {
+            match parse_simple_json_object(value){
+                Ok(object) => {
+                   Json{
+                       object
+                   }
+                }
+                Err(e) => panic!("Could not parse json!")
+            }
+        }
+    }
+
+    impl Into<String> for Json{
+        fn into(self) -> String {
+            stringify_json_object(self.object)
+        }
+    }
+
+
+
+
+    use std::collections::{BTreeMap};
+    use std::error::Error;
+    use std::fs::File;
+    use std::io::{BufRead, BufReader, BufWriter, Split};
+    use std::slice::Iter;
+
+    enum JsonParseError {}
+    pub fn parse_simple_json_object(input: &str) -> Result<BTreeMap<String, String>, JsonParseError>{
+        let trimmed = input.trim().trim_start_matches('{').trim_end_matches('}');
+        let mut map = BTreeMap::new();
+
+        for pair in split_outside_quotes(trimmed, ',') {
+            let mut parts = pair.splitn(2, ':');
+            let key = parts.next().unwrap().trim().trim_matches('"');
+            let value = parts.next().unwrap().trim().trim_matches('"');
+
+            map.insert(key.to_string(), value.to_string());
+        }
+
+        Ok(map)
+    }
+
+    fn split_outside_quotes(s: &str, delimiter: char) -> Vec<String>{
+
+        let mut result = Vec::new();
+        let mut current = String::new();
+        let mut in_quotes: bool = false;
+
+        for character in s.chars(){
+
+            match character {
+                '"' => {
+                    in_quotes = !in_quotes;
+                }
+
+                d if d == delimiter && !in_quotes => {
+                    result.push(current);
+                    current = String::new();
+                }
+                _ => {
+                    current.push(character);
+                }
+            }
+        }
+        result.push(current);
+
+        result
+    }
+     pub fn stringify_json_object(input: BTreeMap<String, String>) -> String{
+         let mut buffer: String = String::from("{");
+
+
+         for (i, (key,value)) in input.iter().enumerate(){
+             if i != 0 {
+                 buffer.push(',');
+             }
+             let entry = format!(r#""{}":"{}""#, key, value);
+             buffer.push_str(&entry);
+         }
+         buffer.push('}');
+
+         buffer
+     }
+     pub fn write_json_objects_to_file(json_objects: &Vec<String>, file: &File) -> Result<(), Box<dyn Error>> {
+
+         {
+             let mut writer = BufWriter::new(file);
+
+             writeln!(writer, "{}", "[");
+
+             for (i, object) in json_objects.iter().enumerate() {
+                 if i != 0 {
+                     write!(writer, "{}", ",");
+                 }
+                 writeln!(writer, "{}", object);
+             }
+
+
+             writeln!(writer, "{}", "]");
+         }
+
+         Ok(())
+     }
+    pub fn read_stringified_json_objects_from_file(file: &File) -> Result<Vec<String>, Box<dyn Error>> {
+        let mut result = Vec::new();
+        {
+            let reader = BufReader::new(file);
+
+            for line_result in reader.lines(){
+
+                let line = line_result?;
+
+                if line.trim() == "[" || line.trim() == "]" {
+                    continue
+                }
+
+                result.push(line.trim_end_matches(",").to_string());
+
+            }
+        }
+        Ok(result)
+    }
+
+}
