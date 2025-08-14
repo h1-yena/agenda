@@ -1,106 +1,113 @@
 #![allow(unused)]
+
+pub mod json;
+
 pub mod agenda {
-    use std::collections::HashMap;
+    use std::collections::BTreeMap;
     use std::error::Error;
     use std::fmt::Debug;
-    use std::time::{SystemTime};
+    use std::fs::File;
+    use std::ops::Add;
+    use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
     enum AgendaCommand {
         Add {
-         description: String
+            description: String,
         },
-        Update{
+        Update {
             task_id: u32,
-            updated_description: String
+            updated_description: String,
         },
         Delete(u32),
         MarkInProgress(u32),
         MarkDone(u32),
         List(Option<String>),
     }
-    enum TaskStatus{
+    enum TaskStatus {
         Done,
-        Todo,
-        InProgress
+        ToDo,
+        InProgress,
     }
-    pub struct Task{
-        id: u32,
-        description: String,
-        status: TaskStatus,
-        created_at: SystemTime,
-        updated_at: SystemTime,
 
+    impl TaskStatus {
+        pub(crate) fn as_str(&self) -> &str {
+            match self {
+                TaskStatus::Done => "done",
+                TaskStatus::ToDo => "todo",
+                TaskStatus::InProgress => "in-progress",
+            }
+        }
     }
-     // {"id":"1","description":"Hello, World!","status":"in-progress","created_at":"231231279","updated_at":"4029384"}
-     // iterate over string, find ", from there save all characters as a string until next"
 
+    impl From<&str> for TaskStatus {
+        fn from(value: &str) -> Self {
+            match value {
+                "done" => TaskStatus::Done,
+                "todo" => TaskStatus::ToDo,
+                "in-progress" => TaskStatus::InProgress,
+                _ => panic!("Error parsing status!"),
+            }
+        }
+    }
+    pub struct Task {
+        pub id: u32,
+        pub description: String,
+        pub status: TaskStatus,
+        pub created_at: SystemTime,
+        pub updated_at: SystemTime,
+    }
 
-     fn filter_json_line(content: &String) -> Result<Vec<String>, Box<dyn Error>>{
-         let mut result: Vec<String> = Vec::new();
+    impl Task {
+        pub fn created_at_as_unix(&self) -> u64 {
+            self.created_at
+                .duration_since(UNIX_EPOCH)
+                .expect("Time went backwards!!")
+                .as_secs()
+        }
 
-         result = content.trim()
-             .split(|p| p == '"')
-             .filter(|sub:&&str| !(**sub).contains("\"") && (**sub).len() == 1)
-             .filter(|sub:&&str| !(**sub).contains("{") && (**sub).len() == 1)
-             .filter(|sub:&&str| !(**sub).contains("}") && (**sub).len() == 1)
-             .filter(|sub:&&str| !(**sub).contains(":") && (**sub).len() == 1)
-             .filter(|sub:&&str| !(**sub).contains(",") && (**sub).len() == 1)
-             .map(String::from)
-             .collect::<Vec<String>>();
+        pub fn updated_at_as_unix(&self) -> u64 {
+            self.updated_at
+                .duration_since(UNIX_EPOCH)
+                .expect("Time went backwards!!")
+                .as_secs()
+        }
+    }
+    // {"id":"1","description":"Hello, World!","status":"in-progress","created_at":"231231279","updated_at":"4029384"}
+    // iterate over string, find ", from there save all characters as a string until next"
 
-         if result.len().is_multiple_of(2){
-             Ok(result)
-         } else {
-             panic!("Something went wrong with the json!!!")
-         }
-     }
-     pub enum JSONTokens{
-         Whitespace,
-         Quote,
-         Colon,
-         OpenBrace,
-         CloseBrace,
-         Comma,
-
-
-     }
     impl AgendaCommand {
         fn call(&self) -> Result<(), Box<dyn Error>> {
             match self {
-                AgendaCommand::Add{description}
-                    => add(description),
-                AgendaCommand::Update {task_id, updated_description}
-                    => update(task_id, updated_description),
-                AgendaCommand::Delete(task_id)
-                    => delete(task_id),
-                AgendaCommand::MarkInProgress(task_id)
-                    => mark_in_progress(task_id),
-                AgendaCommand::MarkDone(task_id)
-                    => mark_done(task_id),
-                AgendaCommand::List(argument)
-                    => list(argument)
+                AgendaCommand::Add { description } => add(description),
+                AgendaCommand::Update {
+                    task_id,
+                    updated_description,
+                } => update(task_id, updated_description),
+                AgendaCommand::Delete(task_id) => delete(task_id),
+                AgendaCommand::MarkInProgress(task_id) => mark_in_progress(task_id),
+                AgendaCommand::MarkDone(task_id) => mark_done(task_id),
+                AgendaCommand::List(argument) => list(argument),
             }
         }
-        pub fn build(args: Vec<String>) -> Result<Self, Box<dyn Error>>{
-
-            match args[1].to_lowercase().as_str(){
+        pub fn build(args: Vec<String>) -> Result<Self, Box<dyn Error>> {
+            match args[1].to_lowercase().as_str() {
                 "add" => {
-                    if args.len() > 2{
-                       Ok(AgendaCommand::Add {
-                           description: args[2].clone()
-                       })
+                    if args.len() > 2 {
+                        Ok(AgendaCommand::Add {
+                            description: args[2].clone(),
+                        })
                     } else {
                         println!("Please specify a description for the task.");
                         std::process::exit(1);
                     }
                 }
-                "update" =>{
+                "update" => {
                     if args.len() == 4 {
-                        let task_id: u32 =  args[2].parse()?;
+                        let task_id: u32 = args[2].parse()?;
 
                         Ok(AgendaCommand::Update {
                             task_id,
-                            updated_description: args[3].clone()
+                            updated_description: args[3].clone(),
                         })
                     } else {
                         println!("Please specify a description for the task update.");
@@ -108,76 +115,63 @@ pub mod agenda {
                     }
                 }
 
-
                 "delete" => {
-
                     if args.len() == 3 {
-
-                        let task_id: u32 =  args[2].parse()?;
+                        let task_id: u32 = args[2].parse()?;
                         Ok(AgendaCommand::Delete(task_id))
                     } else {
-
                         println!("Please specify a task id for this operation.");
                         std::process::exit(1);
                     }
-                },
+                }
                 "mark-in-progress" => {
-
                     if args.len() == 3 {
-
-                        let task_id: u32 =  args[2].parse()?;
+                        let task_id: u32 = args[2].parse()?;
                         Ok(AgendaCommand::MarkInProgress(task_id))
                     } else {
-
                         println!("Please specify a task id for this operation.");
                         std::process::exit(1);
                     }
-                },
+                }
                 "mark-done" => {
-
                     if args.len() == 3 {
-
-                        let task_id: u32 =  args[2].parse()?;
+                        let task_id: u32 = args[2].parse()?;
                         Ok(AgendaCommand::MarkDone(task_id))
                     } else {
-
                         println!("Please specify a task id for this operation.");
                         std::process::exit(1);
                     }
-                },
-                "list" =>{
-                    if args.len() == 3{
+                }
+                "list" => {
+                    if args.len() == 3 {
                         Ok(AgendaCommand::List(Some(args[2].clone())))
                     } else {
                         Ok(AgendaCommand::List(None))
                     }
-                },
+                }
                 _ => {
                     println!("Error! No valid command.");
                     std::process::exit(1);
                 }
             }
-
         }
     }
     pub fn run(args: Vec<String>) -> Result<(), Box<dyn Error>> {
-       AgendaCommand::build(args)?.call()
+        AgendaCommand::build(args)?.call()
     }
 
-    fn list(argument: &Option<String>) ->Result<(), Box<dyn Error>>  {
+    fn list(argument: &Option<String>) -> Result<(), Box<dyn Error>> {
         match argument {
             Some(argument) => todo!("tried to list tasks with filter {argument}"),
-            None => todo!("tried to list task without a filter")
+            None => todo!("tried to list task without a filter"),
         }
     }
 
     fn mark_done(task_id: &u32) -> Result<(), Box<dyn Error>> {
-
         todo!("tried to mark as done task {task_id}")
     }
 
     fn mark_in_progress(task_id: &u32) -> Result<(), Box<dyn Error>> {
-
         todo!("tried to mark in progress task {task_id}")
     }
 
@@ -186,40 +180,70 @@ pub mod agenda {
     }
 
     fn update(task_id: &u32, description_to_change: &String) -> Result<(), Box<dyn Error>> {
-        todo!("tried to update task {task_id} with the following description: {description_to_change}")
+        todo!(
+            "tried to update task {task_id} with the following description: {description_to_change}"
+        )
     }
 
     pub(crate) fn add(description: &String) -> Result<(), Box<dyn Error>> {
         // get list of tasks
         // create new task with a free id
         // add task to tasklist
+        todo!()
+    }
 
-        let task_map: HashMap<u32, Task> = get_tasks().unwrap();
+    fn get_task_map() -> Result<BTreeMap<u32, Task>, Box<dyn Error>> {
+        let mut result = BTreeMap::new();
 
+        let mut file: File = File::create("tasks.json")?;
 
+        let json = crate::json::read_stringified_json_objects_from_file(&file)?;
 
-        Task {
-            id: assign_id(),
-            description: description.clone(),
-            status: TaskStatus::Todo,
-            created_at: SystemTime::now(),
-            updated_at: SystemTime::now()
+        for object in json {
+            let key_values = crate::json::parse_simple_json_object(&object)?;
+
+            let key: u32 = match key_values.get("id") {
+                Some(id) => id.parse()?,
+                None => panic!("Woops! No id in this json!"),
+            };
+
+            let task = Task {
+                id: key,
+                description: match key_values.get("description") {
+                    Some(v) => v.clone(),
+                    None => panic!("NO description in this task!"),
+                },
+                status: match key_values.get("status") {
+                    Some(v) => TaskStatus::from(v.as_str()),
+                    None => panic!("not a correct task status!"),
+                },
+                created_at: SystemTime::add(
+                    UNIX_EPOCH,
+                    Duration::from_secs(key_values.get("created_at").unwrap().parse()?),
+                ),
+                updated_at: SystemTime::add(
+                    UNIX_EPOCH,
+                    Duration::from_secs(key_values.get("updated_at").unwrap().parse()?),
+                ),
+            };
+
+            result.insert(key, task);
         }
+
+        Ok(result)
     }
 }
+
 #[cfg(test)]
- mod test{
-    use std::error::Error;
-    use crate::agenda::{add, Task};
+mod test {
     use super::*;
+    use crate::agenda::add;
+    use std::error::Error;
 
     #[test]
-    fn test_add() -> Result<(), Box<dyn Error>>{
+    fn test_add() -> Result<(), Box<dyn Error>> {
         let description: String = String::from("Let this be a test task!");
 
         add(&description)
-
-
-
     }
- }
+}
