@@ -215,7 +215,8 @@ pub mod agenda {
     fn get_task_map() -> Result<BTreeMap<u32, Task>, Box<dyn Error>> {
         let mut result = BTreeMap::new();
 
-        let mut file: File = File::create("tasks.json")?;
+        let mut file: File =
+            File::open("tasks.json").unwrap_or_else(|e| File::create("task.json").unwrap());
 
         let json = crate::json::read_stringified_json_objects_from_file(&file)?;
 
