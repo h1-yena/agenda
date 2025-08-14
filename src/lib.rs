@@ -7,7 +7,6 @@ pub mod agenda {
     use std::error::Error;
     use std::fmt::Debug;
     use std::fs::File;
-    use std::ops::Add;
     use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
     enum AgendaCommand {
@@ -72,6 +71,27 @@ pub mod agenda {
                 .as_secs()
         }
     }
+
+    #[derive(Debug)]
+    pub enum TaskParseError {
+        MissingField(&'static str),
+        InvalidStatus(String),
+        ParseIntError(std::num::ParseIntError),
+    }
+
+    impl std::fmt::Display for TaskParseError {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                TaskParseError::MissingField(field) => {
+                    write!(f, "Missing required field '{}'", field)
+                }
+                TaskParseError::InvalidStatus(s) => write!(f, "Invalid status '{}'", s),
+                TaskParseError::ParseIntError(e) => write!(f, "Parse error: {}", e),
+            }
+        }
+    }
+
+    impl Error for TaskParseError {}
     // {"id":"1","description":"Hello, World!","status":"in-progress","created_at":"231231279","updated_at":"4029384"}
     // iterate over string, find ", from there save all characters as a string until next"
 
@@ -202,29 +222,46 @@ pub mod agenda {
         for object in json {
             let key_values = crate::json::parse_simple_json_object(&object)?;
 
-            let key: u32 = match key_values.get("id") {
-                Some(id) => id.parse()?,
-                None => panic!("Woops! No id in this json!"),
-            };
+            let key: u32 = key_values
+                .get("id")
+                .ok_or(TaskParseError::MissingField("id"))?
+                .parse()?;
+
+            let description: String = key_values
+                .get("description")
+                .ok_or(TaskParseError::MissingField("description"))?
+                .clone();
+
+            let status_str = key_values
+                .get("status")
+                .ok_or(TaskParseError::MissingField("status"))?;
+
+            let status = TaskStatus::from(status_str.as_str());
+
+            let created_at = SystemTime::UNIX_EPOCH
+                .checked_add(Duration::from_secs(
+                    key_values
+                        .get("created_at")
+                        .ok_or(TaskParseError::MissingField("created_at"))?
+                        .parse()?,
+                ))
+                .ok_or(TaskParseError::InvalidStatus("created_at overflow".into()))?;
+
+            let updated_at = SystemTime::UNIX_EPOCH
+                .checked_add(Duration::from_secs(
+                    key_values
+                        .get("updated_at")
+                        .ok_or(TaskParseError::MissingField("updated_at"))?
+                        .parse()?,
+                ))
+                .ok_or(TaskParseError::InvalidStatus("updated_at overflow".into()))?;
 
             let task = Task {
                 id: key,
-                description: match key_values.get("description") {
-                    Some(v) => v.clone(),
-                    None => panic!("NO description in this task!"),
-                },
-                status: match key_values.get("status") {
-                    Some(v) => TaskStatus::from(v.as_str()),
-                    None => panic!("not a correct task status!"),
-                },
-                created_at: SystemTime::add(
-                    UNIX_EPOCH,
-                    Duration::from_secs(key_values.get("created_at").unwrap().parse()?),
-                ),
-                updated_at: SystemTime::add(
-                    UNIX_EPOCH,
-                    Duration::from_secs(key_values.get("updated_at").unwrap().parse()?),
-                ),
+                description,
+                status,
+                created_at,
+                updated_at,
             };
 
             result.insert(key, task);
