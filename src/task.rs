@@ -57,6 +57,20 @@ impl Task {
     }
 }
 
+impl Default for Task {
+    fn default() -> Self {
+        let now = SystemTime::now();
+
+        Task {
+            id: 0,
+            description: "This is a default task.".to_string(),
+            status: TaskStatus::ToDo,
+            created_at: now,
+            updated_at: now,
+        }
+    }
+}
+
 pub(crate) fn write_task_map(task_map: BTreeMap<u32, Task>) -> Result<(), Box<dyn Error>> {
     fs::remove_file("tasks.json")?;
 

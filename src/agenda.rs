@@ -1,7 +1,6 @@
 use crate::error::AgendaError;
-use crate::task::{read_task_map, Task, TaskStatus};
+use crate::task::{read_task_map, Task};
 use std::error::Error;
-use std::time::SystemTime;
 
 pub(crate) fn list(argument: &Option<String>) -> Result<(), Box<dyn Error>> {
     match argument {
@@ -32,14 +31,10 @@ pub(crate) fn add(description: &String) -> Result<(), AgendaError> {
         reason: "Could not read tasks from file.".to_string(),
     })?;
 
-    let now = SystemTime::now();
-
     let new_task: Task = Task {
         id: crate::task::find_valid_id_from(&task_list),
         description: description.clone(),
-        status: TaskStatus::ToDo,
-        created_at: now,
-        updated_at: now,
+        ..Task::default()
     };
 
     println!("New task has been created! {:?}", new_task);
