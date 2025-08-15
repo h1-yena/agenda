@@ -32,7 +32,7 @@ pub(crate) fn add(description: &String) -> Result<(), AgendaError> {
     })?;
 
     let new_task: Task = Task {
-        id: crate::task::find_valid_id_from(&task_list),
+        id: crate::task::find_valid_id_from(&task_list)?,
         description: description.clone(),
         ..Task::default()
     };

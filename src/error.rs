@@ -13,6 +13,7 @@ pub enum AgendaError {
         operation: &'static str,
         reason: String,
     },
+    NoIdAvailable,
 }
 
 impl Display for TaskParseError {
@@ -33,6 +34,7 @@ impl Display for AgendaError {
             AgendaError::OperationFailed { operation, reason } => {
                 write!(f, "Operation failed: {operation} for reason: {reason}")
             }
+            AgendaError::NoIdAvailable => write!(f, "No free Id available"),
         }
     }
 }

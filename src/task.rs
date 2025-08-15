@@ -1,4 +1,4 @@
-use crate::error::TaskParseError;
+use crate::error::{AgendaError, TaskParseError};
 use std::collections::BTreeMap;
 use std::error::Error;
 use std::fs;
@@ -140,6 +140,19 @@ pub(crate) fn read_task_map() -> Result<BTreeMap<u32, Task>, Box<dyn Error>> {
     Ok(result)
 }
 
-pub(crate) fn find_valid_id_from(task_map: &BTreeMap<u32, Task>) -> u32 {
-    todo!()
+pub(crate) fn find_valid_id_from(task_map: &BTreeMap<u32, Task>) -> Result<u32, AgendaError> {
+    let mut result: u32 = 0;
+
+    for i in 1..=u32::MAX {
+        if (task_map.contains_key(&i)) {
+            continue;
+        }
+        result = i;
+        break;
+    }
+
+    match result {
+        0 => Err(AgendaError::NoIdAvailable),
+        _ => Ok(result),
+    }
 }
