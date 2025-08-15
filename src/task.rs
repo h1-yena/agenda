@@ -1,0 +1,125 @@
+use crate::error::TaskParseError;
+use std::collections::BTreeMap;
+use std::error::Error;
+use std::fs;
+use std::fs::File;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+pub enum TaskStatus {
+    Done,
+    ToDo,
+    InProgress,
+}
+
+impl TaskStatus {
+    pub(crate) fn as_str(&self) -> &str {
+        match self {
+            TaskStatus::Done => "done",
+            TaskStatus::ToDo => "todo",
+            TaskStatus::InProgress => "in-progress",
+        }
+    }
+}
+
+impl From<&str> for TaskStatus {
+    fn from(value: &str) -> Self {
+        match value {
+            "done" => TaskStatus::Done,
+            "todo" => TaskStatus::ToDo,
+            "in-progress" => TaskStatus::InProgress,
+            _ => panic!("Error parsing status!"),
+        }
+    }
+}
+pub struct Task {
+    pub id: u32,
+    pub description: String,
+    pub status: TaskStatus,
+    pub created_at: SystemTime,
+    pub updated_at: SystemTime,
+}
+
+impl Task {
+    pub fn created_at_as_unix(&self) -> u64 {
+        self.created_at
+            .duration_since(UNIX_EPOCH)
+            .expect("Time went backwards!!")
+            .as_secs()
+    }
+
+    pub fn updated_at_as_unix(&self) -> u64 {
+        self.updated_at
+            .duration_since(UNIX_EPOCH)
+            .expect("Time went backwards!!")
+            .as_secs()
+    }
+}
+
+fn write_task_map(task_map: BTreeMap<u32, Task>) -> Result<(), Box<dyn Error>> {
+    fs::remove_file("tasks.json")?;
+
+    let file: File = File::create("tasks.json")?;
+
+    for task in task_map {}
+
+    Ok(())
+}
+
+fn read_task_map() -> Result<BTreeMap<u32, Task>, Box<dyn Error>> {
+    let mut result = BTreeMap::new();
+
+    let mut file: File =
+        File::open("tasks.json").unwrap_or_else(|e| File::create("task.json").unwrap());
+
+    let json = crate::json::read_stringified_json_objects_from_file(&file)?;
+
+    for object in json {
+        let key_values = crate::json::parse_simple_json_object(&object)?;
+
+        let key: u32 = key_values
+            .get("id")
+            .ok_or(TaskParseError::MissingField("id"))?
+            .parse()?;
+
+        let description: String = key_values
+            .get("description")
+            .ok_or(TaskParseError::MissingField("description"))?
+            .clone();
+
+        let status_str = key_values
+            .get("status")
+            .ok_or(TaskParseError::MissingField("status"))?;
+
+        let status = TaskStatus::from(status_str.as_str());
+
+        let created_at = SystemTime::UNIX_EPOCH
+            .checked_add(Duration::from_secs(
+                key_values
+                    .get("created_at")
+                    .ok_or(TaskParseError::MissingField("created_at"))?
+                    .parse()?,
+            ))
+            .ok_or(TaskParseError::InvalidStatus("created_at overflow".into()))?;
+
+        let updated_at = SystemTime::UNIX_EPOCH
+            .checked_add(Duration::from_secs(
+                key_values
+                    .get("updated_at")
+                    .ok_or(TaskParseError::MissingField("updated_at"))?
+                    .parse()?,
+            ))
+            .ok_or(TaskParseError::InvalidStatus("updated_at overflow".into()))?;
+
+        let task = Task {
+            id: key,
+            description,
+            status,
+            created_at,
+            updated_at,
+        };
+
+        result.insert(key, task);
+    }
+
+    Ok(result)
+}
