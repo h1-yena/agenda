@@ -29,7 +29,10 @@ enum AgendaCommand {
 impl AgendaCommand {
     fn call(&self) -> Result<(), Box<dyn Error>> {
         match self {
-            AgendaCommand::Add { description } => add(description),
+            AgendaCommand::Add { description } => match add(description) {
+                Ok(..) => Ok(()),
+                Err(e) => Err(e.into()),
+            },
             AgendaCommand::Update {
                 task_id,
                 updated_description,
@@ -121,6 +124,9 @@ mod test {
     fn test_add() -> Result<(), Box<dyn Error>> {
         let description: String = String::from("Let this be a test task!");
 
-        add(&description)
+        match add(&description) {
+            Ok(..) => Ok(()),
+            Err(e) => Err(e.into()),
+        }
     }
 }

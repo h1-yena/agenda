@@ -5,6 +5,7 @@ use std::fs;
 use std::fs::File;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+#[derive(Debug)]
 pub enum TaskStatus {
     Done,
     ToDo,
@@ -31,6 +32,7 @@ impl From<&str> for TaskStatus {
         }
     }
 }
+#[derive(Debug)]
 pub struct Task {
     pub id: u32,
     pub description: String,
@@ -55,7 +57,7 @@ impl Task {
     }
 }
 
-fn write_task_map(task_map: BTreeMap<u32, Task>) -> Result<(), Box<dyn Error>> {
+pub(crate) fn write_task_map(task_map: BTreeMap<u32, Task>) -> Result<(), Box<dyn Error>> {
     fs::remove_file("tasks.json")?;
 
     let file: File = File::create("tasks.json")?;
@@ -65,7 +67,7 @@ fn write_task_map(task_map: BTreeMap<u32, Task>) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-fn read_task_map() -> Result<BTreeMap<u32, Task>, Box<dyn Error>> {
+pub(crate) fn read_task_map() -> Result<BTreeMap<u32, Task>, Box<dyn Error>> {
     let mut result = BTreeMap::new();
 
     let mut file: File =
@@ -122,4 +124,8 @@ fn read_task_map() -> Result<BTreeMap<u32, Task>, Box<dyn Error>> {
     }
 
     Ok(result)
+}
+
+pub(crate) fn find_valid_id_from(task_map: &BTreeMap<u32, Task>) -> u32 {
+    todo!()
 }
