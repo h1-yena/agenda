@@ -1,4 +1,5 @@
 use std::error::Error;
+use std::fmt::{Display, Formatter, Result};
 
 #[derive(Debug)]
 pub enum TaskParseError {
@@ -6,9 +7,16 @@ pub enum TaskParseError {
     InvalidStatus(String),
     ParseIntError(std::num::ParseIntError),
 }
+#[derive(Debug)]
+pub enum AgendaError {
+    OperationFailed {
+        operation: &'static str,
+        reason: String,
+    },
+}
 
-impl std::fmt::Display for TaskParseError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl Display for TaskParseError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
         match self {
             TaskParseError::MissingField(field) => {
                 write!(f, "Missing required field '{}'", field)
@@ -19,4 +27,15 @@ impl std::fmt::Display for TaskParseError {
     }
 }
 
+impl Display for AgendaError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
+        match self {
+            AgendaError::OperationFailed { operation, reason } => {
+                write!(f, "Operation failed: {operation} for reason: {reason}")
+            }
+        }
+    }
+}
 impl Error for TaskParseError {}
+
+impl Error for AgendaError {}
