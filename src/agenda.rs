@@ -32,12 +32,14 @@ pub(crate) fn add(description: &String) -> Result<(), AgendaError> {
         reason: "Could not read tasks from file.".to_string(),
     })?;
 
+    let now = SystemTime::now();
+
     let new_task: Task = Task {
         id: crate::task::find_valid_id_from(&task_list),
         description: description.clone(),
         status: TaskStatus::ToDo,
-        created_at: SystemTime::now(),
-        updated_at: SystemTime::now(),
+        created_at: now,
+        updated_at: now,
     };
 
     println!("New task has been created! {:?}", new_task);
