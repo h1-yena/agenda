@@ -2,8 +2,7 @@ use crate::error::{AgendaError, TaskParseError};
 use crate::json::{write_json_objects_to_file, Json};
 use std::collections::BTreeMap;
 use std::error::Error;
-use std::fs;
-use std::fs::File;
+use std::fs::{File, OpenOptions};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -147,9 +146,11 @@ impl TryFrom<Json> for Task {
 }
 
 pub(crate) fn write_task_map(task_map: BTreeMap<u32, Task>) -> Result<(), Box<dyn Error>> {
-    fs::remove_file("tasks.json")?;
-
-    let file: File = File::create("tasks.json")?;
+    let mut file: File = OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .open("tasks.json")?;
 
     let json_objects: Vec<String> = task_map
         .into_values()
@@ -165,8 +166,15 @@ pub(crate) fn write_task_map(task_map: BTreeMap<u32, Task>) -> Result<(), Box<dy
 pub(crate) fn read_task_map() -> Result<BTreeMap<u32, Task>, Box<dyn Error>> {
     let mut result = BTreeMap::new();
 
-    let mut file: File =
-        File::open("tasks.json").unwrap_or_else(|e| File::create("task.json").unwrap());
+    use std::fs::File;
+
+    let file = match File::open("tasks.json") {
+        Ok(f) => f,
+        Err(ref e) if e.kind() == std::io::ErrorKind::NotFound => {
+            return Ok(BTreeMap::new());
+        }
+        Err(e) => return Err(Box::new(e)),
+    };
 
     let stringified_json = crate::json::read_stringified_json_objects_from_file(&file)?;
 
