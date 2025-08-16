@@ -90,6 +90,56 @@ impl Default for Task {
     }
 }
 
+impl TryFrom<Json> for Task {
+    type Error = TaskParseError;
+
+    fn try_from(value: Json) -> Result<Self, Self::Error> {
+        let key: u32 = value
+            .get("id")
+            .ok_or(TaskParseError::MissingField("id"))?
+            .parse()?;
+
+        let description: String = value
+            .get("description")
+            .ok_or(TaskParseError::MissingField("description"))?
+            .clone();
+
+        let status_str = value
+            .get("status")
+            .ok_or(TaskParseError::MissingField("status"))?;
+
+        let status = TaskStatus::from(status_str.as_str());
+
+        let created_at = SystemTime::UNIX_EPOCH
+            .checked_add(Duration::from_secs(
+                value
+                    .get("created_at")
+                    .ok_or(TaskParseError::MissingField("created_at"))?
+                    .parse()?,
+            ))
+            .ok_or(TaskParseError::InvalidStatus("created_at overflow".into()))?;
+
+        let updated_at = SystemTime::UNIX_EPOCH
+            .checked_add(Duration::from_secs(
+                value
+                    .get("updated_at")
+                    .ok_or(TaskParseError::MissingField("updated_at"))?
+                    .parse()?,
+            ))
+            .ok_or(TaskParseError::InvalidStatus("updated_at overflow".into()))?;
+
+        let task = Task {
+            id: key,
+            description,
+            status,
+            created_at,
+            updated_at,
+        };
+
+        Ok(task)
+    }
+}
+
 pub(crate) fn write_task_map(task_map: BTreeMap<u32, Task>) -> Result<(), Box<dyn Error>> {
     fs::remove_file("tasks.json")?;
 

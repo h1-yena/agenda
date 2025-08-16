@@ -3,6 +3,29 @@ pub struct Json {
     object: BTreeMap<String, String>,
 }
 
+impl From<Task> for Json {
+    fn from(value: Task) -> Self {
+        let mut map = BTreeMap::new();
+
+        map.insert("id".to_string(), value.id().to_string());
+
+        map.insert("description".to_string(), value.description().to_string());
+
+        map.insert("status".to_string(), value.status().as_str().to_string());
+
+        map.insert(
+            "created_at".to_string(),
+            value.created_at_as_unix().to_string(),
+        );
+        map.insert(
+            "updated_at".to_string(),
+            value.updated_at_as_unix().to_string(),
+        );
+
+        Json { object: map }
+    }
+}
+
 impl From<&str> for Json {
     fn from(value: &str) -> Self {
         match parse_simple_json_object(value) {
