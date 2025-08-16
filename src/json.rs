@@ -128,10 +128,11 @@ pub fn write_json_objects_to_file(
         writeln!(writer, "{}", "[")?;
 
         for (i, object) in json_objects.iter().enumerate() {
-            if i != 0 {
-                write!(writer, "{}", ",")?;
+            if i == json_objects.len() - 1 {
+                writeln!(writer, "{}", object)?;
+            } else {
+                writeln!(writer, "{},", object)?;
             }
-            writeln!(writer, "{}", object)?;
         }
 
         writeln!(writer, "{}", "]")?;
