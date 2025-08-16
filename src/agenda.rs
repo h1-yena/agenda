@@ -20,7 +20,7 @@ pub(crate) fn mark_in_progress(task_id: &u32) -> Result<(), Box<dyn Error>> {
 pub(crate) fn delete(task_id: &u32) -> Result<(), Box<dyn Error>> {
     let mut task_list = read_task_map().map_err(|_e| AgendaError::OperationFailed {
         operation: "delete",
-        reason: "Could not read tasks from file.".to_string(),
+        reason: format!("Could not read tasks from file due to {}", _e),
     })?;
 
     match task_list.remove(task_id) {
@@ -44,7 +44,7 @@ pub(crate) fn update(task_id: &u32, description_to_change: &String) -> Result<()
 pub(crate) fn add(description: &String) -> Result<(), AgendaError> {
     let mut task_list = read_task_map().map_err(|_e| AgendaError::OperationFailed {
         operation: "add",
-        reason: "Could not read tasks from file.".to_string(),
+        reason: format!("Could not read tasks from file due to {}", _e),
     })?;
 
     let new_task: Task = Task::new(find_valid_id_from(&task_list)?, description.clone());
@@ -57,7 +57,7 @@ pub(crate) fn add(description: &String) -> Result<(), AgendaError> {
         Ok(_) => Ok(()),
         Err(e) => Err(AgendaError::OperationFailed {
             operation: "add",
-            reason: "Could not write tasks to file".to_string(),
+            reason: format!("Could not read tasks from file due to {}", e),
         }),
     }
 }
