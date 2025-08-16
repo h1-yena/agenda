@@ -66,20 +66,6 @@ use std::fmt::Display;
 use std::fs::File;
 use std::io::{BufRead, BufReader, BufWriter, Write};
 
-pub fn parse_simple_json_object(input: &str) -> Result<BTreeMap<String, String>, Box<dyn Error>> {
-    let trimmed = input.trim().trim_start_matches('{').trim_end_matches('}');
-    let mut map = BTreeMap::new();
-
-    for pair in split_outside_quotes(trimmed, ',') {
-        let mut parts = pair.splitn(2, ':');
-        let key = parts.next().unwrap().trim().trim_matches('"');
-        let value = parts.next().unwrap().trim().trim_matches('"');
-
-        map.insert(key.to_string(), value.to_string());
-    }
-
-    Ok(map)
-}
 impl Json {
     pub(crate) fn get(&self, key: &str) -> Option<&String> {
         self.object.get(key)
