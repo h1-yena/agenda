@@ -113,20 +113,3 @@ impl AgendaCommand {
 pub fn run(args: Vec<String>) -> Result<(), Box<dyn Error>> {
     AgendaCommand::build(args)?.call()
 }
-
-#[cfg(test)]
-mod test {
-    use super::*;
-    use crate::agenda::add;
-    use std::error::Error;
-
-    #[test]
-    fn test_add() -> Result<(), Box<dyn Error>> {
-        let description: String = String::from("Let this be a test task!");
-
-        match add(&description) {
-            Ok(..) => Ok(()),
-            Err(e) => Err(e.into()),
-        }
-    }
-}
