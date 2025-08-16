@@ -32,6 +32,23 @@ impl From<BTreeMap<String, String>> for Json {
     }
 }
 
+impl Into<String> for Json {
+    fn into(self) -> String {
+        let mut buffer: String = String::from("{");
+
+        for (i, (key, value)) in self.get_all().iter().enumerate() {
+            if i != 0 {
+                buffer.push(',');
+            }
+            let entry = format!(r#""{}":"{}""#, key, value);
+            buffer.push_str(&entry);
+        }
+        buffer.push('}');
+
+        buffer
+    }
+}
+
 impl TryFrom<&str> for Json {
     type Error = JsonParseError;
 
@@ -99,20 +116,7 @@ fn split_outside_quotes(s: &str, delimiter: char) -> Vec<String> {
 
     result
 }
-pub fn stringify_json_object(input: Json) -> String {
-    let mut buffer: String = String::from("{");
 
-    for (i, (key, value)) in input.get_all().iter().enumerate() {
-        if i != 0 {
-            buffer.push(',');
-        }
-        let entry = format!(r#""{}":"{}""#, key, value);
-        buffer.push_str(&entry);
-    }
-    buffer.push('}');
-
-    buffer
-}
 pub fn write_json_objects_to_file(
     json_objects: &Vec<String>,
     file: File,
