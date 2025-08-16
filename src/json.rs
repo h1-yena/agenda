@@ -101,6 +101,7 @@ fn split_outside_quotes(s: &str, delimiter: char) -> Vec<String> {
         match character {
             '"' => {
                 in_quotes = !in_quotes;
+                current.push(character);
             }
 
             d if d == delimiter && !in_quotes => {
