@@ -33,6 +33,7 @@ impl From<&str> for TaskStatus {
         }
     }
 }
+
 #[derive(Debug)]
 pub struct Task {
     id: u32,

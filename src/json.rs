@@ -26,15 +26,39 @@ impl From<Task> for Json {
     }
 }
 
-impl From<&str> for Json {
-    fn from(value: &str) -> Self {
-        match parse_simple_json_object(value) {
-            Ok(object) => Json { object },
-            Err(e) => panic!("Could not parse json!"),
-        }
+impl From<BTreeMap<String, String>> for Json {
+    fn from(value: BTreeMap<String, String>) -> Self {
+        Json { object: value }
     }
 }
 
+impl TryFrom<&str> for Json {
+    type Error = JsonParseError;
+
+    fn try_from(input: &str) -> Result<Self, Self::Error> {
+        let trimmed = input.trim().trim_start_matches('{').trim_end_matches('}');
+        let mut map = BTreeMap::new();
+
+        for pair in split_outside_quotes(trimmed, ',') {
+            let mut parts = pair.splitn(2, ':');
+            let key = parts
+                .next()
+                .ok_or(JsonParseError::InvalidInput(input.to_string()))?
+                .trim()
+                .trim_matches('"');
+            let value = parts
+                .next()
+                .ok_or(JsonParseError::InvalidInput(input.to_string()))?
+                .trim()
+                .trim_matches('"');
+
+            map.insert(key.to_string(), value.to_string());
+        }
+
+        Ok(Json::from(map))
+    }
+}
+use crate::error::JsonParseError;
 use crate::task::Task;
 use std::collections::BTreeMap;
 use std::error::Error;
