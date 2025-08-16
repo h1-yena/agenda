@@ -1,5 +1,5 @@
 use crate::error::AgendaError;
-use crate::task::{find_valid_id_from, read_task_map, Task};
+use crate::task::{find_valid_id_from, read_task_map, write_task_map, Task};
 use std::error::Error;
 
 pub(crate) fn list(argument: &Option<String>) -> Result<(), Box<dyn Error>> {
@@ -18,7 +18,23 @@ pub(crate) fn mark_in_progress(task_id: &u32) -> Result<(), Box<dyn Error>> {
 }
 
 pub(crate) fn delete(task_id: &u32) -> Result<(), Box<dyn Error>> {
-    todo!("tried to delete task {task_id}")
+    let mut task_list = read_task_map().map_err(|_e| AgendaError::OperationFailed {
+        operation: "delete",
+        reason: "Could not read tasks from file.".to_string(),
+    })?;
+
+    match task_list.remove(task_id) {
+        Some(task) => {
+            println!("Removed task: {task_id}");
+            write_task_map(task_list)?;
+            Ok(())
+        }
+        None => Err(AgendaError::OperationFailed {
+            operation: "delete",
+            reason: "Could not find task of that id on file.".to_string(),
+        }
+        .into()),
+    }
 }
 
 pub(crate) fn update(task_id: &u32, description_to_change: &String) -> Result<(), Box<dyn Error>> {
