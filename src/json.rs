@@ -1,4 +1,5 @@
-struct Json {
+#[derive(Debug)]
+pub struct Json {
     object: BTreeMap<String, String>,
 }
 
@@ -11,12 +12,7 @@ impl From<&str> for Json {
     }
 }
 
-impl Into<String> for Json {
-    fn into(self) -> String {
-        stringify_json_object(self.object)
-    }
-}
-
+use crate::task::Task;
 use std::collections::BTreeMap;
 use std::error::Error;
 use std::fmt::Display;
@@ -37,7 +33,11 @@ pub fn parse_simple_json_object(input: &str) -> Result<BTreeMap<String, String>,
 
     Ok(map)
 }
-
+impl Json {
+    pub(crate) fn get(&self, key: &str) -> Option<&String> {
+        self.object.get(key)
+    }
+}
 fn split_outside_quotes(s: &str, delimiter: char) -> Vec<String> {
     let mut result = Vec::new();
     let mut current = String::new();

@@ -34,11 +34,11 @@ impl From<&str> for TaskStatus {
 }
 #[derive(Debug)]
 pub struct Task {
-    pub id: u32,
-    pub description: String,
-    pub status: TaskStatus,
-    pub created_at: SystemTime,
-    pub updated_at: SystemTime,
+    id: u32,
+    description: String,
+    status: TaskStatus,
+    created_at: SystemTime,
+    updated_at: SystemTime,
 }
 
 impl Task {
@@ -54,6 +54,25 @@ impl Task {
             .duration_since(UNIX_EPOCH)
             .expect("Time went backwards!!")
             .as_secs()
+    }
+
+    pub fn new(id: u32, description: String) -> Self {
+        Task {
+            id,
+            description,
+            ..Task::default()
+        }
+    }
+
+    pub fn id(&self) -> u32 {
+        self.id
+    }
+    pub fn description(&self) -> &str {
+        self.description.as_str()
+    }
+
+    pub fn status(&self) -> TaskStatus {
+        self.status
     }
 }
 
