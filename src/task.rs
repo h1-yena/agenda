@@ -1,5 +1,5 @@
 use crate::error::{AgendaError, TaskParseError};
-use crate::json::Json;
+use crate::json::{stringify_json_object, write_json_objects_to_file, Json};
 use std::collections::BTreeMap;
 use std::error::Error;
 use std::fs;
@@ -147,9 +147,14 @@ pub(crate) fn write_task_map(task_map: BTreeMap<u32, Task>) -> Result<(), Box<dy
 
     let file: File = File::create("tasks.json")?;
 
-    for task in task_map {}
+    let json_objects: Vec<String> = task_map
+        .into_values()
+        .map(Json::from)
+        .map(stringify_json_object)
+        .collect();
 
-    todo!();
+    write_json_objects_to_file(&json_objects, file)?;
+
     Ok(())
 }
 

@@ -70,6 +70,10 @@ impl Json {
     pub(crate) fn get(&self, key: &str) -> Option<&String> {
         self.object.get(key)
     }
+
+    pub fn get_all(&self) -> BTreeMap<String, String> {
+        self.object.clone()
+    }
 }
 fn split_outside_quotes(s: &str, delimiter: char) -> Vec<String> {
     let mut result = Vec::new();
@@ -95,10 +99,10 @@ fn split_outside_quotes(s: &str, delimiter: char) -> Vec<String> {
 
     result
 }
-pub fn stringify_json_object(input: BTreeMap<String, String>) -> String {
+pub fn stringify_json_object(input: Json) -> String {
     let mut buffer: String = String::from("{");
 
-    for (i, (key, value)) in input.iter().enumerate() {
+    for (i, (key, value)) in input.get_all().iter().enumerate() {
         if i != 0 {
             buffer.push(',');
         }
