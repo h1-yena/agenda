@@ -8,10 +8,10 @@ pub enum TaskParseError {
     InvalidStatus(String),
     ParseIntError(ParseIntError),
 }
-impl From<ParseIntError> for TaskParseError {
-    fn from(value: ParseIntError) -> Self {
-        TaskParseError::ParseIntError(value)
-    }
+
+#[derive(Debug)]
+pub enum JsonParseError {
+    InvalidInput(String),
 }
 #[derive(Debug)]
 pub enum AgendaError {
@@ -20,6 +20,13 @@ pub enum AgendaError {
         reason: String,
     },
     NoIdAvailable,
+}
+impl Display for JsonParseError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
+        match self {
+            JsonParseError::InvalidInput(field) => write!(f, "Invalid input: {field}"),
+        }
+    }
 }
 
 impl Display for TaskParseError {
@@ -44,6 +51,13 @@ impl Display for AgendaError {
         }
     }
 }
+impl From<ParseIntError> for TaskParseError {
+    fn from(value: ParseIntError) -> Self {
+        TaskParseError::ParseIntError(value)
+    }
+}
 impl Error for TaskParseError {}
 
 impl Error for AgendaError {}
+
+impl Error for JsonParseError {}
