@@ -156,3 +156,101 @@ pub fn read_stringified_json_objects_from_file(file: &File) -> Result<Vec<String
     }
     Ok(result)
 }
+#[cfg(test)]
+mod tests {
+    use crate::json::{split_outside_quotes, Json};
+    use crate::task::Task;
+
+    #[test]
+    fn task_into_json() {
+        let task = Task::default();
+
+        let json = Json::from(task.clone());
+
+        assert_eq!(task, Task::try_from(json).unwrap())
+    }
+    #[test]
+    fn test_split_outside_quotes() {
+        let test_string = r#""foo":"bar","yolo":"swag""#;
+
+        let result = split_outside_quotes(test_string, ',');
+
+        let should_result = vec![
+            "\"foo\":\"bar\"".to_string(),
+            "\"yolo\":\"swag\"".to_string(),
+        ];
+
+        assert_eq!(result, should_result)
+    }
+    #[test]
+    fn test_split_outside_quotes_with_delimiter_inside_quotes() {
+        let test_string = r#""foo":"bar","yolo":",,,swag""#;
+
+        let result = split_outside_quotes(test_string, ',');
+
+        let should_result = vec![
+            "\"foo\":\"bar\"".to_string(),
+            "\"yolo\":\",,,swag\"".to_string(),
+        ];
+
+        assert_eq!(result, should_result)
+    }
+    #[test]
+    fn test_split_outside_quotes_with_multiple_delimiters_outside_quotes() {
+        let test_string = r#""foo":"bar",,"yolo":"swag""#;
+
+        let result = split_outside_quotes(test_string, ',');
+
+        let should_result = vec![
+            "\"foo\":\"bar\"".to_string(),
+            "".to_string(),
+            "\"yolo\":\"swag\"".to_string(),
+        ];
+
+        assert_eq!(result, should_result)
+    }
+    #[test]
+    fn test_split_outside_quotes_empty_string() {
+        let test_string = "";
+
+        let result = split_outside_quotes(test_string, ',');
+
+        let should_result: Vec<String> = vec!["".to_string()];
+
+        assert_eq!(result, should_result);
+    }
+    #[test]
+    fn test_split_outside_quotes_no_quotes() {
+        let test_string = r#"foo,bar,baz"#;
+
+        let result = split_outside_quotes(test_string, ',');
+
+        let should_result = vec!["foo".to_string(), "bar".to_string(), "baz".to_string()];
+
+        assert_eq!(result, should_result);
+    }
+    #[test]
+    fn test_split_outside_quotes_leading_trailing_commas() {
+        let test_string = r#", "foo":"bar", "#;
+
+        let result = split_outside_quotes(test_string, ',');
+
+        let should_result = vec![
+            "".to_string(),
+            " \"foo\":\"bar\"".to_string(),
+            " ".to_string(),
+        ];
+
+        assert_eq!(result, should_result);
+    }
+    #[test]
+    fn test_split_outside_quotes_escaped_quotes_inside() {
+        let test_string = "\"foo:\\\"bar\\\"\",\"baz\"";
+
+        let result = split_outside_quotes(test_string, ',');
+
+        let should_result = vec!["\"foo:\\\"bar\\\"\"".to_string(), "\"baz\"".to_string()];
+
+        assert_eq!(result, should_result);
+    }
+}
