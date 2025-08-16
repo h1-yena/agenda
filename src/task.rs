@@ -1,11 +1,12 @@
 use crate::error::{AgendaError, TaskParseError};
+use crate::json::Json;
 use std::collections::BTreeMap;
 use std::error::Error;
 use std::fs;
 use std::fs::File;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-#[derive(Debug)]
+#[derive(Debug, Clone, Copy)]
 pub enum TaskStatus {
     Done,
     ToDo,
@@ -147,6 +148,7 @@ pub(crate) fn write_task_map(task_map: BTreeMap<u32, Task>) -> Result<(), Box<dy
 
     for task in task_map {}
 
+    todo!();
     Ok(())
 }
 

@@ -1,11 +1,17 @@
 use std::error::Error;
 use std::fmt::{Display, Formatter, Result};
+use std::num::ParseIntError;
 
 #[derive(Debug)]
 pub enum TaskParseError {
     MissingField(&'static str),
     InvalidStatus(String),
-    ParseIntError(std::num::ParseIntError),
+    ParseIntError(ParseIntError),
+}
+impl From<ParseIntError> for TaskParseError {
+    fn from(value: ParseIntError) -> Self {
+        TaskParseError::ParseIntError(value)
+    }
 }
 #[derive(Debug)]
 pub enum AgendaError {
