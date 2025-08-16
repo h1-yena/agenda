@@ -159,54 +159,14 @@ pub(crate) fn read_task_map() -> Result<BTreeMap<u32, Task>, Box<dyn Error>> {
     let mut file: File =
         File::open("tasks.json").unwrap_or_else(|e| File::create("task.json").unwrap());
 
-    let json = crate::json::read_stringified_json_objects_from_file(&file)?;
+    let stringified_json = crate::json::read_stringified_json_objects_from_file(&file)?;
 
-    for object in json {
-        let key_values = crate::json::parse_simple_json_object(&object)?;
+    for object in stringified_json {
+        let json = Json::try_from(object.as_str())?;
 
-        let key: u32 = key_values
-            .get("id")
-            .ok_or(TaskParseError::MissingField("id"))?
-            .parse()?;
+        let task = Task::try_from(json)?;
 
-        let description: String = key_values
-            .get("description")
-            .ok_or(TaskParseError::MissingField("description"))?
-            .clone();
-
-        let status_str = key_values
-            .get("status")
-            .ok_or(TaskParseError::MissingField("status"))?;
-
-        let status = TaskStatus::from(status_str.as_str());
-
-        let created_at = SystemTime::UNIX_EPOCH
-            .checked_add(Duration::from_secs(
-                key_values
-                    .get("created_at")
-                    .ok_or(TaskParseError::MissingField("created_at"))?
-                    .parse()?,
-            ))
-            .ok_or(TaskParseError::InvalidStatus("created_at overflow".into()))?;
-
-        let updated_at = SystemTime::UNIX_EPOCH
-            .checked_add(Duration::from_secs(
-                key_values
-                    .get("updated_at")
-                    .ok_or(TaskParseError::MissingField("updated_at"))?
-                    .parse()?,
-            ))
-            .ok_or(TaskParseError::InvalidStatus("updated_at overflow".into()))?;
-
-        let task = Task {
-            id: key,
-            description,
-            status,
-            created_at,
-            updated_at,
-        };
-
-        result.insert(key, task);
+        result.insert(task.id(), task);
     }
 
     Ok(result)
