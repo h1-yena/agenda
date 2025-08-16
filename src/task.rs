@@ -6,7 +6,7 @@ use std::fs;
 use std::fs::File;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum TaskStatus {
     Done,
     ToDo,
@@ -34,7 +34,7 @@ impl From<&str> for TaskStatus {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Task {
     id: u32,
     description: String,
@@ -82,12 +82,16 @@ impl Default for Task {
     fn default() -> Self {
         let now = SystemTime::now();
 
+        let seconds = now.duration_since(UNIX_EPOCH).unwrap().as_secs();
+        let duration = Duration::from_secs(seconds);
+        let now_rounded_to_secs = UNIX_EPOCH + duration;
+
         Task {
             id: 0,
             description: "This is a default task.".to_string(),
             status: TaskStatus::ToDo,
-            created_at: now,
-            updated_at: now,
+            created_at: now_rounded_to_secs,
+            updated_at: now_rounded_to_secs,
         }
     }
 }
