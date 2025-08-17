@@ -88,9 +88,13 @@ impl Task {
 fn rounded_now() -> SystemTime {
     let now = SystemTime::now();
 
-        let seconds = now.duration_since(UNIX_EPOCH).unwrap().as_secs();
-        let duration = Duration::from_secs(seconds);
-        let now_rounded_to_secs = UNIX_EPOCH + duration;
+    let seconds = now.duration_since(UNIX_EPOCH).unwrap().as_secs();
+    let duration = Duration::from_secs(seconds);
+    UNIX_EPOCH + duration
+}
+impl Default for Task {
+    fn default() -> Self {
+        let now_rounded_to_secs = rounded_now();
 
         Task {
             id: 0,

@@ -1,6 +1,6 @@
 use crate::error::AgendaError;
-use crate::task::{find_valid_id_from, read_task_map, write_task_map, Task};
-use std::error::Error;
+use crate::task::{find_valid_id_from, read_task_map, write_task_map, Task, TaskStatus};
+use std::collections::BTreeMap;
 
 pub(crate) fn list(argument: &Option<String>) -> Result<(), AgendaError> {
     let task_list = read_task_map_with_domain_error("list")?;
@@ -96,27 +96,34 @@ pub(crate) fn delete(task_id: &u32) -> Result<(), AgendaError> {
     }
 }
 
-pub(crate) fn update(task_id: &u32, description_to_change: &String) -> Result<(), Box<dyn Error>> {
+pub(crate) fn update(task_id: &u32, description_to_change: &String) -> Result<(), AgendaError> {
     todo!("tried to update task {task_id} with the following description: {description_to_change}")
 }
 
 pub(crate) fn add(description: &String) -> Result<(), AgendaError> {
-    let mut task_list = read_task_map().map_err(|_e| AgendaError::OperationFailed {
-        operation: "add",
-        reason: format!("Could not read tasks from file due to {}", _e),
-    })?;
+    let mut task_list = read_task_map_with_domain_error("add")?;
 
     let new_task: Task = Task::new(find_valid_id_from(&task_list)?, description.clone());
 
-    println!("New task has been created! {:?}", new_task);
+    task_list.insert(new_task.id(), new_task.clone());
 
-    task_list.insert(new_task.id(), new_task);
-
-    match crate::task::write_task_map(task_list) {
-        Ok(_) => Ok(()),
+    match write_task_map(task_list) {
+        Ok(_) => {
+            println!("New task has been created!");
+            println!("{}", new_task.clone());
+            Ok(())
+        }
         Err(e) => Err(AgendaError::OperationFailed {
             operation: "add",
-            reason: format!("Could not read tasks from file due to {}", e),
+            reason: format!("Could not write tasks to file due to {}", e),
         }),
     }
+}
+fn read_task_map_with_domain_error(
+    operation_name: &'static str,
+) -> Result<BTreeMap<u32, Task>, AgendaError> {
+    read_task_map().map_err(|_e| AgendaError::OperationFailed {
+        operation: operation_name,
+        reason: format!("Could not read tasks from file due to {}", _e),
+    })
 }

@@ -6,6 +6,7 @@ mod json;
 mod task;
 
 use crate::agenda::{add, delete, list, mark_done, mark_in_progress, update};
+use crate::error::{AgendaError, CLIError};
 use std::error::Error;
 use std::fmt::Debug;
 
@@ -27,23 +28,21 @@ enum AgendaCommand {
 // iterate over string, find ", from there save all characters as a string until next"
 
 impl AgendaCommand {
-    fn call(&self) -> Result<(), Box<dyn Error>> {
+    fn call(&self) -> Result<(), AgendaError> {
         match self {
-            AgendaCommand::Add { description } => match add(description) {
-                Ok(..) => Ok(()),
-                Err(e) => Err(e.into()),
-            },
+            AgendaCommand::Add { description } => add(description),
             AgendaCommand::Update {
                 task_id,
                 updated_description,
             } => update(task_id, updated_description),
             AgendaCommand::Delete(task_id) => delete(task_id),
+
             AgendaCommand::MarkInProgress(task_id) => mark_in_progress(task_id),
             AgendaCommand::MarkDone(task_id) => mark_done(task_id),
             AgendaCommand::List(argument) => list(argument),
         }
     }
-    pub fn build(args: Vec<String>) -> Result<Self, Box<dyn Error>> {
+    pub fn build(args: Vec<String>) -> Result<Self, CLIError> {
         match args[1].to_lowercase().as_str() {
             "add" => {
                 if args.len() > 2 {
@@ -110,6 +109,6 @@ impl AgendaCommand {
         }
     }
 }
-pub fn run(args: Vec<String>) -> Result<(), Box<dyn Error>> {
+pub fn run(args: Vec<String>) -> Result<(), AgendaError> {
     AgendaCommand::build(args)?.call()
 }
