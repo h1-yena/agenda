@@ -20,6 +20,25 @@ pub enum AgendaError {
         reason: String,
     },
     NoIdAvailable,
+    CLIParseError(CLIError),
+}
+#[derive(Debug)]
+pub enum CLIError {
+    CommandParseFailed { args: Vec<String>, reason: String },
+    ParseIntError(ParseIntError),
+}
+
+impl Display for CLIError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
+        match self {
+            CLIError::CommandParseFailed { args, reason } => write!(
+                f,
+                "{:?} could not parse into command because: {reason}",
+                args
+            ),
+            CLIError::ParseIntError(e) => write!(f, "Parse error: {}", e),
+        }
+    }
 }
 impl Display for JsonParseError {
     fn fmt(&self, f: &mut Formatter<'_>) -> Result {
@@ -48,6 +67,7 @@ impl Display for AgendaError {
                 write!(f, "Operation failed: {operation} for reason: {reason}")
             }
             AgendaError::NoIdAvailable => write!(f, "No free Id available"),
+            AgendaError::CLIParseError(e) => write!(f, "CLI Error: {e}"),
         }
     }
 }
@@ -56,8 +76,22 @@ impl From<ParseIntError> for TaskParseError {
         TaskParseError::ParseIntError(value)
     }
 }
+
+impl From<ParseIntError> for CLIError {
+    fn from(value: ParseIntError) -> Self {
+        CLIError::ParseIntError(value)
+    }
+}
+
+impl From<CLIError> for AgendaError {
+    fn from(value: CLIError) -> Self {
+        AgendaError::CLIParseError(value)
+    }
+}
 impl Error for TaskParseError {}
 
 impl Error for AgendaError {}
 
 impl Error for JsonParseError {}
+
+impl Error for CLIError {}
