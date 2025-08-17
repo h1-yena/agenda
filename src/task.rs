@@ -84,6 +84,14 @@ impl Task {
             ..self.clone()
         }
     }
+    pub fn change_description(&self, new_description: String) -> Task {
+        let now = rounded_now();
+        Task {
+            updated_at: now,
+            description: new_description,
+            ..self.clone()
+        }
+    }
 }
 fn rounded_now() -> SystemTime {
     let now = SystemTime::now();

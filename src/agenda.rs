@@ -69,7 +69,36 @@ pub(crate) fn delete(task_id: &u32) -> Result<(), AgendaError> {
 }
 
 pub(crate) fn update(task_id: &u32, description_to_change: &String) -> Result<(), AgendaError> {
-    todo!("tried to update task {task_id} with the following description: {description_to_change}")
+    let mut task_list = read_task_map_with_domain_error("update")?;
+
+    let task = task_list
+        .remove(task_id)
+        .ok_or(AgendaError::OperationFailed {
+            operation: "update",
+            reason: "Could not find task with provided id on file!".to_string(),
+        })?;
+
+    let updated_task = task.change_description(description_to_change.to_string());
+
+    task_list.insert(updated_task.id(), updated_task.clone());
+
+    Ok(match task_list.contains_key(&updated_task.id()) {
+        true => {
+            println!("The following task has been updated:");
+            println!("{}", updated_task);
+            write_task_map(task_list).map_err(|e| AgendaError::OperationFailed {
+                operation: "update",
+                reason: format!("Could not write tasks to file due to {}", e),
+            })?;
+        }
+        false => {
+            return Err(AgendaError::OperationFailed {
+                operation: "update",
+                reason: "Could not mark task as done.".to_string(),
+            }
+            .into());
+        }
+    })
 }
 
 pub(crate) fn add(description: &String) -> Result<(), AgendaError> {
@@ -104,7 +133,7 @@ fn mark(
     task_status: TaskStatus,
     operation: &'static str,
 ) -> Result<Result<(), AgendaError>, AgendaError> {
-    let mut task_list = read_task_map_with_domain_error("mark_done")?;
+    let mut task_list = read_task_map_with_domain_error(operation)?;
 
     let task = task_list
         .remove(task_id)
