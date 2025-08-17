@@ -2,19 +2,41 @@ use crate::error::AgendaError;
 use crate::task::{find_valid_id_from, read_task_map, write_task_map, Task};
 use std::error::Error;
 
-pub(crate) fn list(argument: &Option<String>) -> Result<(), Box<dyn Error>> {
+pub(crate) fn list(argument: &Option<String>) -> Result<(), AgendaError> {
+    let task_list = read_task_map_with_domain_error("list")?;
+
     match argument {
-        Some(argument) => todo!("tried to list tasks with filter {argument}"),
-        None => todo!("tried to list task without a filter"),
+        Some(argument) => {
+            let filter_status = TaskStatus::from(argument.as_str());
+            let filtered_values: Vec<&Task> = task_list
+                .values()
+                .filter(|&task| task.status() == filter_status)
+                .collect();
+
+            println!();
+            println!(
+                "There are {} tasks with that status on file.",
+                filtered_values.len()
+            );
+            println!();
+
+            for task in filtered_values {
+                println!("{}", task);
+            }
+
+            Ok(())
+        }
+        None => {
+            println!();
+            println!("There are {} tasks on file.", task_list.len());
+            println!();
+            for task in task_list.values() {
+                println!("{}", task);
+            }
+
+            Ok(())
+        }
     }
-}
-
-pub(crate) fn mark_done(task_id: &u32) -> Result<(), Box<dyn Error>> {
-    todo!("tried to mark as done task {task_id}")
-}
-
-pub(crate) fn mark_in_progress(task_id: &u32) -> Result<(), Box<dyn Error>> {
-    todo!("tried to mark in progress task {task_id}")
 }
 
 pub(crate) fn mark_done(task_id: &u32) -> Result<(), AgendaError> {
