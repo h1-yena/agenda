@@ -2,6 +2,7 @@ use crate::error::{AgendaError, TaskParseError};
 use crate::json::{write_json_objects_to_file, Json};
 use std::collections::BTreeMap;
 use std::error::Error;
+use std::fmt::{Display, Formatter};
 use std::fs::{File, OpenOptions};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -91,6 +92,28 @@ impl Default for Task {
             status: TaskStatus::ToDo,
             created_at: now_rounded_to_secs,
             updated_at: now_rounded_to_secs,
+        }
+    }
+}
+impl Display for Task {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        writeln!(f, "   Task (id {})   ", self.id());
+        writeln!(f, "------------------");
+        writeln!(f, "Description       : {}", self.description());
+        writeln!(f, "Status            : {}", self.status());
+        writeln!(f, "Created (SSE)     : {}", self.created_at_as_unix());
+        writeln!(f, "Last Updated (SSE): {}", self.created_at_as_unix());
+
+        Ok(())
+    }
+}
+
+impl Display for TaskStatus {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        match self {
+            TaskStatus::Done => write!(f, "done"),
+            TaskStatus::ToDo => write!(f, "to-do"),
+            TaskStatus::InProgress => write!(f, "in-progress"),
         }
     }
 }
