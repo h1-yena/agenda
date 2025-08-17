@@ -76,11 +76,17 @@ impl Task {
     pub fn status(&self) -> TaskStatus {
         self.status
     }
+    pub fn change_status(&self, task_status: TaskStatus) -> Task {
+        let now = rounded_now();
+        Task {
+            updated_at: now,
+            status: task_status,
+            ..self.clone()
+        }
+    }
 }
-
-impl Default for Task {
-    fn default() -> Self {
-        let now = SystemTime::now();
+fn rounded_now() -> SystemTime {
+    let now = SystemTime::now();
 
         let seconds = now.duration_since(UNIX_EPOCH).unwrap().as_secs();
         let duration = Duration::from_secs(seconds);

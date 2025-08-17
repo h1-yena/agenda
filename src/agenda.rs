@@ -17,16 +17,53 @@ pub(crate) fn mark_in_progress(task_id: &u32) -> Result<(), Box<dyn Error>> {
     todo!("tried to mark in progress task {task_id}")
 }
 
-pub(crate) fn delete(task_id: &u32) -> Result<(), Box<dyn Error>> {
-    let mut task_list = read_task_map().map_err(|_e| AgendaError::OperationFailed {
-        operation: "delete",
-        reason: format!("Could not read tasks from file due to {}", _e),
-    })?;
+pub(crate) fn mark_done(task_id: &u32) -> Result<(), AgendaError> {
+    let mut task_list = read_task_map_with_domain_error("mark_done")?;
+
+    let task = task_list
+        .remove(task_id)
+        .ok_or(AgendaError::OperationFailed {
+            operation: "mark_done",
+            reason: "Could not find task with provided id on file!".to_string(),
+        })?;
+
+    let updated_task = task.change_status(TaskStatus::Done);
+
+    task_list.insert(updated_task.id(), updated_task.clone());
+
+    match task_list.contains_key(&updated_task.id()) {
+        true => {
+            println!("The following task has been updated:");
+            println!("{}", updated_task);
+            write_task_map(task_list).map_err(|e| AgendaError::OperationFailed {
+                operation: "mark_done",
+                reason: format!("Could not write tasks to file due to {}", e),
+            })?;
+            Ok(())
+        }
+        false => Err(AgendaError::OperationFailed {
+            operation: "mark_done",
+            reason: "Could not mark task as done.".to_string(),
+        }
+        .into()),
+    }
+}
+
+pub(crate) fn mark_in_progress(task_id: &u32) -> Result<(), AgendaError> {
+    todo!("tried to mark in progress task {task_id}")
+}
+
+pub(crate) fn delete(task_id: &u32) -> Result<(), AgendaError> {
+    let mut task_list = read_task_map_with_domain_error("delete")?;
 
     match task_list.remove(task_id) {
         Some(task) => {
-            println!("Removed task: {task_id}");
-            write_task_map(task_list)?;
+            println!("Successfully removed the following task");
+            println!("{}", task);
+            write_task_map(task_list).map_err(|e| AgendaError::OperationFailed {
+                operation: "delete",
+                reason: format!("Could not write tasks to file due to {}", e),
+            })?;
             Ok(())
         }
         None => Err(AgendaError::OperationFailed {
