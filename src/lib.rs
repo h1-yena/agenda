@@ -43,6 +43,10 @@ impl AgendaCommand {
         }
     }
     pub fn build(args: Vec<String>) -> Result<Self, CLIError> {
+        if args.len() < 2 {
+            return Err(CLIError::NotEnoughArguments);
+        }
+
         match args[1].to_lowercase().as_str() {
             "add" => {
                 if args.len() > 2 {

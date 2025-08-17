@@ -26,6 +26,7 @@ pub enum AgendaError {
 pub enum CLIError {
     CommandParseFailed { args: Vec<String>, reason: String },
     ParseIntError(ParseIntError),
+    NotEnoughArguments,
 }
 
 impl Display for CLIError {
@@ -37,6 +38,7 @@ impl Display for CLIError {
                 args
             ),
             CLIError::ParseIntError(e) => write!(f, "Parse error: {}", e),
+            CLIError::NotEnoughArguments => write!(f, "Not enough arguments provided!"),
         }
     }
 }
