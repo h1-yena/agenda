@@ -6,6 +6,7 @@ mod json;
 mod task;
 
 use crate::agenda::{add, delete, list, mark_done, mark_in_progress, update};
+use crate::error::CLIError::{CommandParseFailed, NotEnoughArguments};
 use crate::error::{AgendaError, CLIError};
 use std::error::Error;
 use std::fmt::Debug;
@@ -54,8 +55,7 @@ impl AgendaCommand {
                         description: args[2].clone(),
                     })
                 } else {
-                    println!("Please specify a description for the task.");
-                    std::process::exit(1);
+                    Err(CLIError::NotEnoughArguments)
                 }
             }
             "update" => {
@@ -67,8 +67,7 @@ impl AgendaCommand {
                         updated_description: args[3].clone(),
                     })
                 } else {
-                    println!("Please specify a description for the task update.");
-                    std::process::exit(1);
+                    Err(CLIError::NotEnoughArguments)
                 }
             }
 
@@ -77,8 +76,7 @@ impl AgendaCommand {
                     let task_id: u32 = args[2].parse()?;
                     Ok(AgendaCommand::Delete(task_id))
                 } else {
-                    println!("Please specify a task id for this operation.");
-                    std::process::exit(1);
+                    Err(NotEnoughArguments)
                 }
             }
             "mark-in-progress" => {
@@ -86,8 +84,7 @@ impl AgendaCommand {
                     let task_id: u32 = args[2].parse()?;
                     Ok(AgendaCommand::MarkInProgress(task_id))
                 } else {
-                    println!("Please specify a task id for this operation.");
-                    std::process::exit(1);
+                    Err(CLIError::NotEnoughArguments)
                 }
             }
             "mark-done" => {
@@ -95,8 +92,7 @@ impl AgendaCommand {
                     let task_id: u32 = args[2].parse()?;
                     Ok(AgendaCommand::MarkDone(task_id))
                 } else {
-                    println!("Please specify a task id for this operation.");
-                    std::process::exit(1);
+                    Err(CLIError::NotEnoughArguments)
                 }
             }
             "list" => {
@@ -106,10 +102,10 @@ impl AgendaCommand {
                     Ok(AgendaCommand::List(None))
                 }
             }
-            _ => {
-                println!("Error! No valid command.");
-                std::process::exit(1);
-            }
+            _ => Err(CommandParseFailed {
+                args,
+                reason: "No valid command".to_string(),
+            }),
         }
     }
 }
